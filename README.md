@@ -1,77 +1,110 @@
-# 🥦 Imperfect Produce Market System
+# 🥦 Imperfect Produce Market
 
-A digital agriculture marketplace that connects farmers, buyers, staff, and shippers in one end-to-end commerce and fulfillment platform.
+> A web and mobile marketplace that sells misshapen but perfectly edible produce straight from farmers, with ordering, payment and delivery in one system.
+
+![Demo](images/demo.gif)
 
 ## Overview
 
-CapNong is designed to solve the fragmented workflow of local agricultural commerce by bringing product listing, cart, checkout, payment, delivery coordination, review, and order management into a single system. It targets multi-role stakeholders in a fresh-food supply chain: buyers who want to purchase quality produce, farmers who sell and manage inventory, staff/admin who oversee operations, and shippers who handle delivery.
+Misshapen or scuffed produce still tastes fine but is hard to sell. This market links farmers directly to buyers and handles delivery too. Buyers order single items, combos and mystery boxes; farmers manage their stock; staff run the warehouse; and shippers deliver with live GPS tracking.
+
+This was a team project (Feb–Aug 2026). It later grew into my graduation thesis, **[CapNong](https://github.com/vinhhien88/capnong-produce-rescue)**.
 
 ## Links
 
 - Source code (Backend): https://github.com/nongsanxauma-vn/FoodMarket_BE
 - Source code (Frontend): https://github.com/nongsanxauma-vn/FoodMarket-FE
-- Source code (Mobile App): https://github.com/nongsanxauma-exe201/App_CapNong_exe2/tree/develop
+- The next version: https://github.com/vinhhien88/capnong-produce-rescue
+
 ## 📸 Demo
 
-### Web App
-[▶️ Watch video demo](https://youtu.be/7f_GAWL3h9k)
+[▶️ Short demo (36 seconds)](demo/demo.mp4) · [Full web demo on YouTube](https://youtu.be/7f_GAWL3h9k) · [Mobile app on YouTube](https://youtube.com/shorts/7RLE5IRt17w)
 
-### Mobile App
-[▶️ Watch video demo](https://youtube.com/shorts/7RLE5IRt17w)
+| Home page | Mystery boxes |
+| --- | --- |
+| ![Home page](images/home.webp) | ![Mystery boxes](images/mystery-boxes.webp) |
+| **Search and filters** | **Live order tracking** |
+| ![Search and filters](images/search.webp) | ![Live order tracking](images/order-tracking.webp) |
+| **Mobile app** |  |
+| ![Mobile app](images/mobile-app.webp) |  |
+
+Screens were recorded locally with sample data.
 
 ## Tech Stack
 
 | Area | Technologies |
 | --- | --- |
-| Backend | Java 21, Spring Boot 3.5.6, Spring Web / REST APIs, Spring Data JPA, Spring Security, JWT, OAuth2 Login, Spring WebSocket, Springdoc OpenAPI / Swagger, Lombok, MapStruct |
-| AI & Integrations | Google GenAI, PayOS Payment Gateway, Cloudinary |
-| Frontend | React 19, TypeScript, Vite, React Router, Recharts, Leaflet, Tiptap, SockJS, STOMP.js |
-| Mobile | React Native, Expo, Google Sign-In, Expo Location, Expo Image Picker, NativeWind |
-| Database | MySQL, Microsoft SQL Server JDBC Driver |
-| Reporting | Apache POI for Excel export, OpenPDF for PDF export |
-| DevOps / Infrastructure | Docker, Docker Compose, NGINX |
+| Backend | Java 21, Spring Boot 3.5, Spring Security, JWT, OAuth2 Login, Spring Data JPA, WebSocket/STOMP, MapStruct, Springdoc OpenAPI |
+| Frontend | React 19, TypeScript, Vite, React Router, Recharts, Leaflet, Tiptap, STOMP.js |
+| Mobile | React Native, Expo, NativeWind, Expo Location, Google Sign-In |
+| Database | MySQL |
+| AI and integrations | Google GenAI (Gemini), PayOS, Goong Maps, Cloudinary |
+| Reporting | Apache POI (Excel), OpenPDF (PDF) |
+| DevOps | Docker, Docker Compose, NGINX |
 
-## Key Features
+## Highlights
 
-- Multi-role marketplace with dedicated flows for buyers, farmers/shop owners, staff/admin, and shippers. The frontend route structure is split into role-based sections, and the backend exposes role-aware APIs.
-- Full order lifecycle management, including cart and checkout, order creation, shipping-fee preview, paged order queries, batch checkout, and staff dashboards. The codebase includes 37 controllers and 52 entity models, with the order system as one of the core business domains.
-- Integrated payment flow with PayOS, COD support, pending-payment recovery, and payment-status confirmation. Payment handling is implemented through dedicated REST endpoints and webhook validation logic.
-- Real-time communication for chat, delivery updates, and notifications using WebSocket. This includes chat rooms, unread-message handling, and shipment-related messaging channels.
-- AI-assisted commerce and support features through Google GenAI integration, including AI chat and product/decision support flows.
-- Quality assurance and operational tools such as review management, return requests, warehouse stock handling, mystery boxes, build-combo plans, and export/report generation.
+- **Four roles, one system:** separate areas for buyers, farmers, staff/admin and shippers.
+- **Checkout:** batch orders, shipping-fee preview by distance, cash on delivery or PayOS, and recovery of unfinished payments.
+- **Delivery:** shippers pick up ready orders and share their GPS position, so buyers can follow the order on a map.
+- **Warehouse and quality check:** goods can pass through a warehouse, where problems are sent back to the buyer to decide.
+- **Real-time chat and notifications** over WebSocket.
+- **AI assistant** built on Gemini for product questions and suggestions.
 
 ## Architecture
 
-The project follows a standard layered Spring Boot architecture:
+```mermaid
+flowchart TD
+    Web[React web app] -->|REST + STOMP| API[Spring Boot API]
+    App[React Native app] -->|REST + STOMP| API
+    API --> DB[(MySQL)]
+    API --> PayOS[PayOS]
+    API --> Maps[Goong Maps]
+    API --> AI[Gemini]
+    API --> Media[Cloudinary]
+```
 
-- Controller layer exposes REST and WebSocket endpoints
-- Service layer contains business logic and workflow orchestration
-- Repository layer handles persistence with Spring Data JPA
-- Entity / DTO / Mapper layers separate persistence models from API contracts
-- Security configuration protects endpoints with JWT and OAuth2 rules
+The backend follows a layered **Controller → Service → Repository → Entity** structure. The web and mobile apps share the same API.
 
-On the web side, the frontend is a role-based React application using route groups and feature modules, while the mobile app is an Expo-based client consuming the same backend API surface.
+### How an order is picked up
+
+```mermaid
+sequenceDiagram
+    actor Buyer
+    participant API as Spring Boot API
+    participant PayOS
+    actor Shipper
+    Buyer->>API: Place order
+    alt Online payment
+        API->>PayOS: Create payment link
+        PayOS-->>API: Payment confirmed
+    else Cash on delivery
+        API-->>Buyer: Order created
+    end
+    Note over API: Order is packed and marked READY
+    Shipper->>API: Accept the order
+    API-->>Shipper: Rejected if another shipper already took it
+    Shipper->>API: Send GPS position
+    API-->>Buyer: Live position on the map
+```
 
 ## My Role
 
-I was the core backend engineer across both project phases and took ownership of the product’s critical flows from business logic to integration. In the earlier phase, I built and maintained the main backend foundation for authentication, user management, product catalog, orders, payments, and seller operations; in the current CapNong project, I continued to drive the most important technical work, especially around checkout/payment reliability, stock/order flow, and cross-client integration for web and mobile.
+**Full-stack Developer — Delivery, Payments, Chat and Mobile App**
 
-Key features I contributed to and/or led in the project history include:
-- Real-time chat and notification flows using WebSocket, including conversation-based messaging and unread-state handling.
-- Shipper GPS/location tracking and delivery coordination, including the backend adjustments for GPS-based shipper workflows and delivery notification updates.
-- Map integration for shipping and delivery operations with Goong map APIs for address suggestions and shipping-fee calculations.
-- Payment and checkout improvements, including PayOS integration, COD and batch order handling, pending-payment recovery, and status reconciliation.
-- Google login across web and mobile clients, along with security and token flow refinements.
-- Business features such as discounts, combo/planning modules, product image management, and reporting/export capabilities that supported the marketplace operations.
+- **Delivery:** the shipper module with maps and GPS, shipping fees, and order tracking.
+- **Payments:** PayOS checkout, continuing an unfinished payment, and deducting only the items that were ordered.
+- **Real-time chat** between buyers, farmers and shippers.
+- **Google sign-in** on the web and in the app.
+- **AI chatbot** with Gemini.
+- **Mobile app:** the buyer and shipper screens and their services.
+
+**The hardest part** was maps, shipping fees and PayOS. I came back to fix these more than anything else, from shipper positioning to deducting stock after payment.
 
 ## Project Scale
 
-The backend implementation is substantial and production-oriented, with:
+Counted in the backend source:
 
-- 37 controller classes
-- 52 entity classes
-- 109 service classes
-- 242 API mapping annotations across backend controllers
-- Additional real-time WebSocket endpoints for chat, notifications, and shipper tracking
-
-This indicates a broad platform scope spanning commerce, operations, logistics, payments, review, AI-assisted support, and real-time delivery coordination.
+- **37** controller classes
+- **50** JPA entity classes
+- **229** API mappings
